@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="今日の1枚">
+<meta name="robots" content="noindex">
+<title>今日の1枚 — 通信の試験</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#22302b;--sub:#66756f;--line:#d9d5ca;--ok:#2f7d5b;--ng:#b4472f;--acc:#d9822b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;padding:16px env(safe-area-inset-right) 32px env(safe-area-inset-left)}
+main{max-width:520px;margin:0 auto;padding:0 12px}
+h1{font-size:20px;margin:8px 0 2px}
+p.lead{color:var(--sub);font-size:14px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 12px}
+label{display:block;font-size:13px;color:var(--sub);margin:8px 0 4px}
+input{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 14px;width:100%;margin-top:12px;background:var(--ink);color:#fff}
+button.sub{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:400}
+button:disabled{opacity:.5}
+.row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding:6px 0;font-size:14px}
+.row:last-child{border-bottom:0}
+.row b{font-weight:600;text-align:right;word-break:break-all}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+#verdict{font-size:18px;font-weight:700;margin:0 0 6px}
+small{color:var(--sub)}
+</style>
+</head>
+<body>
+<main>
+<h1>今日の1枚 — 通信の試験</h1>
+<p class="lead">このページから、先生の GAS に届くかだけを確かめます。データは何も読みません。</p>
+
+<div class="card">
+  <label for="url">GAS のウェブアプリの URL（https://script.google.com/macros/s/…/exec）</label>
+  <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <label for="token">合言葉</label>
+  <input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <button id="run">通信を試す（3回）</button>
+  <small>入れた2つは、この端末の中にだけ覚えます。</small>
+</div>
+
+<div class="card" id="result" hidden>
+  <p id="verdict"></p>
+  <div id="rows"></div>
+  <button class="sub" id="copy">結果をコピー（Claude に貼る用・合言葉は入りません）</button>
+</div>
+
+<div class="card">
+  <div class="row"><span>開き方</span><b id="mode"></b></div>
+  <div class="row"><span>この端末で最初に開いた日時</span><b id="first"></b></div>
+  <div class="row"><span>URL と合言葉の覚え</span><b id="saved"></b></div>
+</div>
+</main>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var store={
+    get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},
+    set:function(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
+  };
+  var standalone=(window.navigator.standalone===true)||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
+  $('mode').textContent=standalone?'ホーム画面のアイコンから':'ブラウザ（Safari など）から';
+  var first=store.get('k1_first');
+  if(!first){first=new Date().toLocaleString('ja-JP');store.set('k1_first',first)}
+  $('first').textContent=first;
+  var su=store.get('k1_url')||'',st=store.get('k1_token')||'';
+  $('url').value=su;$('token').value=st;
+  $('saved').textContent=(su&&st)?'覚えている':'まだ（入れて試すと覚えます）';
+  var lastText='';
+
+  function once(url,token,n){
+    var t0=performance.now();
+    return fetch(url,{method:'POST',redirect:'follow',body:JSON.stringify({token:token,echo:'test'+n})})
+      .then(function(r){return r.text().then(function(tx){return {status:r.status,text:tx}})})
+      .then(function(r){
+        var ms=Math.round(performance.now()-t0),j=null;
+        try{j=JSON.parse(r.text)}catch(e){}
+        return {ms:ms,status:r.status,json:j,raw:j?'':r.text.slice(0,80)};
+      })
+      .catch(function(e){return {ms:Math.round(performance.now()-t0),status:0,json:null,raw:String(e&&e.message||e)}});
+  }
+  function row(a,b,cls){var d=document.createElement('div');d.className='row';var s=document.createElement('span');s.textContent=a;var x=document.createElement('b');x.textContent=b;if(cls)x.className=cls;d.appendChild(s);d.appendChild(x);return d}
+
+  $('run').addEventListener('click',function(){
+    var url=$('url').value.trim(),token=$('token').value.trim();
+    if(!/^https:\/\/script\.google\.com\/macros\/s\/[^\/]+\/exec$/.test(url)){
+      $('result').hidden=false;$('verdict').textContent='URL の形が違います';$('verdict').className='ng';
+      $('rows').textContent='https://script.google.com/macros/s/…/exec の形のものを貼ってください。';return;
+    }
+    if(!token){$('result').hidden=false;$('verdict').textContent='合言葉が空です';$('verdict').className='ng';$('rows').textContent='';return}
+    store.set('k1_url',url);store.set('k1_token',token);$('saved').textContent='覚えている';
+    var btn=$('run');btn.disabled=true;btn.textContent='試しています…';
+    var out=[];
+    once(url,token,1).then(function(r){out.push(r);return once(url,token,2)})
+      .then(function(r){out.push(r);return once(url,token,3)})
+      .then(function(r){
+        out.push(r);
+        var okN=out.filter(function(o){return o.json&&o.json.ok===true}).length;
+        var unauth=out.some(function(o){return o.json&&o.json.error==='unauthorized'});
+        var v=$('verdict'),rows=$('rows');rows.textContent='';
+        if(okN===3){v.textContent='届きました（3回とも）';v.className='ok'}
+        else if(unauth){v.textContent='GAS には届いたが、合言葉が違います';v.className='ng'}
+        else{v.textContent='届きませんでした（'+okN+'／3）';v.className='ng'}
+        var lines=['今日の1枚 通信の試験','判定：'+v.textContent,'開き方：'+$('mode').textContent];
+        out.forEach(function(o,i){
+          var s=o.json?(o.json.ok?('OK '+o.json.version+' '+o.json.serverTime):('NG '+(o.json.error||o.json.msg||''))):('NG status='+o.status+' '+o.raw);
+          rows.appendChild(row((i+1)+'回目 '+o.ms+' ミリ秒',s,(o.json&&o.json.ok)?'ok':'ng'));
+          lines.push((i+1)+'回目：'+o.ms+'ms '+s);
+        });
+        lines.push('最初に開いた日時：'+$('first').textContent);
+        lines.push('端末：'+navigator.userAgent);
+        lastText=lines.join('\n');
+        $('result').hidden=false;btn.disabled=false;btn.textContent='通信を試す（3回）';
+      });
+  });
+  $('copy').addEventListener('click',function(){
+    var b=$('copy');
+    function done(ok){b.textContent=ok?'コピーしました':'コピーできませんでした（画面を写真で送ってください）'}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(lastText).then(function(){done(true)},function(){done(false)})}
+    else done(false);
+  });
+})();
+</script>
+</body>
+</html>
