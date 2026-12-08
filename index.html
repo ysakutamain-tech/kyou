@@ -32,7 +32,7 @@ nav.tabs .ic{display:block;font-size:20px;line-height:1}
 .banner{background:var(--accent-bg);color:var(--accent);border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:14px}
 .banner.warn{background:var(--warn-bg);color:var(--warn)}
 .band{display:flex;gap:4px;overflow-x:auto;padding:2px 0 4px;margin:0 0 12px}
-.band .st{flex:1 0 auto;min-width:68px;text-align:center;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:4px 4px;font-size:12px;color:var(--sub)}
+.band .st{font-family:inherit;cursor:pointer;flex:1 0 auto;min-width:68px;text-align:center;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:4px 4px;font-size:12px;color:var(--sub)}
 .band .st b{display:block;font-size:13px;color:var(--ink);font-weight:500}
 .band .st.done{background:var(--ok-bg);border-color:transparent;color:var(--ok)}
 .band .st.done b{color:var(--ok)}
@@ -78,7 +78,13 @@ details.sec .md{padding:0 0 12px}
 .md .cb.on{background:var(--ok);border-color:var(--ok)}
 .levels{display:flex;gap:4px;margin:0 0 8px}
 .levels span{flex:1;text-align:center;font-size:12px;border-radius:8px;padding:4px 0;background:var(--card);border:1px solid var(--line);color:var(--sub)}
-.levels span.past{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+.levels span.past{background:var(--ok-bg);color:var(--ok);border-color:transparent;cursor:pointer;text-decoration:underline}
+.steps5{display:flex;gap:3px;width:100%;margin:2px 0}
+.steps5 span{flex:1;text-align:center;font-size:11px;border-radius:6px;padding:3px 0;background:var(--bg);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.steps5 span.p{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+.steps5 span.c{background:var(--accent-bg);color:var(--accent);border:2px solid var(--accent);font-weight:600}
+details.sec,.card{scroll-margin-top:calc(env(safe-area-inset-top) + 56px)}
+.flash{outline:2px solid var(--accent)}
 .levels span.cur{background:var(--accent-bg);color:var(--accent);border:2px solid var(--accent);font-weight:600}
 .crumb{font-size:13px;color:var(--sub);margin:0 0 10px;line-height:1.8}
 .crumb a{color:var(--accent);text-decoration:none}
@@ -131,7 +137,7 @@ input.t{width:100%;font-size:16px;padding:9px 10px;border:1px solid var(--line);
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-var APP_VERSION = 'app-1.0.1';
+var APP_VERSION = 'app-1.0.2';
 var LS = { cfg: 'kyou.cfg', pack: 'kyou.pack', queue: 'kyou.queue', over: 'kyou.over', links: 'kyou.links', ui: 'kyou.ui' };
 var STAGES = ['考える', '案を出す', '採否', 'やる', '確かめる'];
 
@@ -345,7 +351,13 @@ function stageBar(stage, standing) {
   if (standing) return '<span class="tag">受け皿の仕事</span>';
   if (!stage) return '<span class="stage none">' + STAGES.map(function () { return '<i></i>'; }).join('') + '<em class="lb">段階：まだ</em></span>';
   var n = +stage;
-  return '<span class="stage">' + STAGES.map(function (s, i) { return '<i class="' + (i + 1 < n ? 'p' : i + 1 === n ? 'c' : '') + '"></i>'; }).join('') + '<em class="lb">' + esc(STAGES[n - 1]) + (n === 3 ? '（あなたの番）' : '') + '</em></span>';
+  return '<span class="stage">' + STAGES.map(function (s, i) { return '<i class="' + (i + 1 < n ? 'p' : i + 1 === n ? 'c' : '') + '"></i>'; }).join('') + '<em class="lb">段階 ' + n + '/5 ' + esc(STAGES[n - 1]) + (n === 3 ? '（あなたの番）' : '') + '</em></span>';
+}
+function stageSteps(stage, standing) {
+  if (standing) return '<span class="tag">受け皿の仕事（段階なし）</span>';
+  var n = +stage || 0;
+  return '<div class="steps5">' + STAGES.map(function (s, i) { return '<span class="' + (n && i + 1 < n ? 'p' : i + 1 === n ? 'c' : '') + '">' + (n && i + 1 < n ? '✓' : (i + 1)) + ' ' + esc(s) + '</span>'; }).join('') + '</div>' +
+    (n ? (n === 3 ? '<div class="small" style="color:var(--turn)">いま「採否」＝あなたが決める番です</div>' : '') : '<div class="muted small">段階はまだ入っていません</div>');
 }
 function taskRow(t, opt) {
   opt = opt || {};
@@ -383,32 +395,34 @@ function viewToday() {
   else if (d.isYesterday) h.push('<div class="banner">きのうの朝の1枚です（今日の分はまだ届いていません）。</div>');
   if (d && d.band) {
     var now = nowSlot(d.band);
-    h.push('<div class="band">' + d.band.map(function (b) { return '<div class="st' + (b.done ? ' done' : '') + (b.key === now && !b.done ? ' now' : '') + '">' + esc(b.time) + '<b>' + (b.done ? '✓ ' : '') + esc(b.label) + '</b></div>'; }).join('') + '</div>');
+    h.push('<div class="band">' + d.band.map(function (b) { return '<button class="st' + (b.done ? ' done' : '') + (b.key === now && !b.done ? ' now' : '') + '" data-jump="' + b.key + '">' + esc(b.time) + '<b>' + (b.done ? '✓ ' : '') + esc(b.label) + '</b></button>'; }).join('') +
+      '<button class="st" data-jump="tasks">今日の<b>タスク</b></button></div>');
   }
   if (d && d.head) h.push('<div class="card md">' + mdToHtml(d.head) + '</div>');
   var kimo = d ? d.sections.filter(function (s) { return s.key === 'kimo'; })[0] : null;
-  if (kimo) h.push('<div class="card"><h2>今日のキモ</h2><div class="md">' + mdToHtml(kimo.body) + '</div></div>');
+  if (kimo) h.push('<div class="card" id="sec-kimo"><h2>今日のキモ</h2><div class="md">' + mdToHtml(kimo.body) + '</div></div>');
   var t0 = today();
   var all = openTasks();
   var todayList = all.filter(function (t) { var st = taskState(t); return t.doDate === t0 && !st.later && (!t.done || st.done); }).sort(byTime);
   var overdue = all.filter(function (t) { var st = taskState(t); return !t.done && !st.later && t.doDate && t.doDate < t0; }).sort(byTime);
   var later = all.filter(function (t) { return taskState(t).later && !taskState(t).done; });
   var doneN = todayList.filter(function (t) { return taskState(t).done; }).length;
-  h.push('<div class="card"><h2>今日のタスク <span class="muted">済 ' + doneN + '／' + todayList.length + '</span></h2>' +
+  h.push('<div class="card" id="sec-tasks"><h2>今日のタスク <span class="muted">済 ' + doneN + '／' + todayList.length + '</span></h2>' +
     (todayList.length ? todayList.map(function (t) { return taskRow(t, { work: true }); }).join('') : '<div class="empty">今日の実行日のタスクはありません。</div>') +
     (later.length ? '<p class="muted small" style="margin:8px 0 0">組み直し待ち ' + later.length + '件（あすの朝 Claude が置き直します）</p>' : '') + '</div>');
   if (overdue.length) h.push('<details class="sec"><summary>前から残っている <span class="tag hi">' + overdue.length + '件</span></summary><div class="md">' + overdue.map(function (t) { return taskRow(t, { work: true, showDo: true }); }).join('') + '</div></details>');
   if (d && d.band && d.band[4] && d.band[4].done) h.push('<div class="card"><h2>夜</h2><p class="muted">夕方の下書きが届いています。残りに「済」か「明日以降へ」を付けてから、Claude に話して締めます。</p></div>');
   if (d) {
     h.push('<div class="part">朝の1枚のつづき</div>');
-    var secs = d.sections, i = 0;
+    var secs = d.sections, i = 0, seen = {};
     while (i < secs.length) {
       var s = secs[i];
       if (s.key === 'kimo') { i++; continue; }
       if (s.level === 1) { h.push('<div class="part">' + esc(s.title.replace(/[（(].*$/, '')) + '</div>'); i++; continue; }
       var body = s.body, j = i + 1;
       while (j < secs.length && secs[j].level > s.level) { body += '\n\n' + '#'.repeat(Math.min(5, secs[j].level + 1)) + ' ' + secs[j].title + '\n' + secs[j].body; j++; }
-      h.push('<details class="sec"><summary>' + esc(s.title) + '</summary><div class="md">' + (body.trim() ? mdToHtml(body) : '<div class="empty">（まだ書かれていません）</div>') + '</div></details>');
+      var sid = seen[s.key] ? '' : ' id="sec-' + s.key + '"'; seen[s.key] = 1;
+      h.push('<details class="sec"' + sid + '><summary>' + esc(s.title) + '</summary><div class="md">' + (body.trim() ? mdToHtml(body) : '<div class="empty">（まだ書かれていません）</div>') + '</div></details>');
       i = j;
     }
   }
@@ -420,7 +434,7 @@ function viewFlow() {
   var f = S.ui.flow || [];
   var lvl = f.length;
   var names = ['プロジェクト', '仕事', '段取り', 'やり方'];
-  var h = ['<div class="levels">' + names.map(function (n, i) { return '<span class="' + (i < lvl ? 'past' : i === lvl ? 'cur' : '') + '">' + (i + 1) + ' ' + n + '</span>'; }).join('') + '</div>'];
+  var h = ['<div class="levels">' + names.map(function (n, i) { return '<span class="' + (i < lvl ? 'past' : i === lvl ? 'cur' : '') + '"' + (i < lvl ? ' data-flow="' + esc(f.slice(0, i).join('|')) + '"' : '') + '>' + (i + 1) + ' ' + n + '</span>'; }).join('') + '</div>'];
   var crumb = ['<a href="#" data-flow="">全体</a>'];
   var P = f[0] ? projByNo(f[0]) : null, W = f[1] ? workById(f[1]) : null, T = f[2] ? findTask(f[2]) : null;
   if (P) crumb.push('<a href="#" data-flow="' + esc(P.no) + '">' + esc(P.no + ' ' + P.name) + '</a>');
@@ -445,6 +459,7 @@ function flowProjects() {
   var count = function (k) { return S.pack.projects.filter(function (p) { return k === 'all' || cls(p) === k; }).length; };
   var chips = [['all', 'すべて'], ['turn', 'あなたの番'], ['move', '動いている'], ['quiet', 'しばらく動きなし']];
   var h = ['<div class="chips">' + chips.map(function (c) { return '<button class="' + (filt === c[0] ? 'on' : '') + '" data-filter="' + c[0] + '">' + c[1] + ' ' + count(c[0]) + '</button>'; }).join('') + '</div>',
+    '<p class="muted small" style="margin:0 0 6px">5本のバー＝そのプロジェクトでいちばん重要な仕事が、5つの段階（考える › 案を出す › 採否 › やる › 確かめる）のどこにいるか。緑＝済んだ段、橙＝いまの段。3番目の「採否」が橙なら、あなたが決める番です。</p>',
     '<div style="margin:0 0 10px" class="muted small">並べ替え <select id="sortSel"><option value="rank">重要度順</option><option value="recent">最後に動いた順</option><option value="stale">動きなしが長い順</option></select></div>'];
   ps.forEach(function (p) {
     var w = p.topWork ? workById(p.topWork) : null;
@@ -468,7 +483,7 @@ function flowWorks(P) {
     var w = workById(id); if (!w) return;
     var pct = w.total ? Math.round(w.doneCount / w.total * 100) : 0;
     h.push('<button class="proj ' + (w.stage === '3' ? 'turn' : 'move') + '" data-flow="' + esc(P.no + '|' + w.id) + '"><div class="nm">' + esc(w.title) + '</div>' +
-      '<div class="row">' + stageBar(w.stage, w.standing) + '</div>' +
+      '<div class="row">' + stageSteps(w.stage, w.standing) + '</div>' +
       '<div class="row"><span class="bar"><i style="width:' + pct + '%"></i></span><span class="muted small">済 ' + w.doneCount + '／' + w.total + (w.nextDeadline || w.deadline ? '・〆' + md2(w.nextDeadline || w.deadline) : '') + '</span></div></button>');
   });
   return h.join('');
@@ -478,7 +493,7 @@ function flowSteps(P, W) {
   var open = steps.filter(function (t) { return !taskState(t).done; }).sort(function (a, b) {
     var la = taskState(a).later, lb = taskState(b).later; if (la !== lb) return la ? 1 : -1; return byTime(a, b) || ((a.deadline || '9') < (b.deadline || '9') ? -1 : 1); });
   var done = steps.filter(function (t) { return taskState(t).done; });
-  var h = ['<div class="card"><h2>' + esc(W.title) + '</h2><div class="row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + stageBar(W.stage, W.standing) +
+  var h = ['<div class="card"><h2>' + esc(W.title) + '</h2>' + stageSteps(W.stage, W.standing) + '<div class="row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
     '<span class="muted small">済 ' + W.doneCount + '／' + W.total + (W.deadline ? '・〆' + md2(W.deadline) : '') + '</span></div>' +
     (W.folder ? '<p class="small" style="margin:6px 0 0"><a href="' + esc(W.folder) + '" target="_blank" rel="noopener" style="color:var(--accent)">資料のフォルダを開く</a></p>' : '') + '</div>'];
   h.push('<div class="card"><h2>段取り</h2>' + (open.length ? open.map(function (t, i) { return taskRow(t, { showDo: true, next: i === 0 && !taskState(t).later }); }).join('') : '<div class="empty">終わっていない段取りはありません。</div>') + '</div>');
@@ -502,6 +517,14 @@ function flowHow(T) {
   if (note && (!T.procId || note.replace(/手順：[^\n]*/, '').trim())) h.push('<div class="card"><h2>' + (T.procId ? 'メモ' : 'やり方（メモ）') + '</h2><div class="md">' + mdToHtml(note) + '</div></div>');
   if (!note && !T.procId) h.push('<div class="card"><p class="muted">手順書もメモもまだありません。</p></div>');
   return h.join('');
+}
+function jump(key) {
+  var id = { note: 'kimo', morning: 'ch1', sort1: 'claude', sort2: 'claude', draft: 'ch6', night: 'ch7', tasks: 'tasks' }[key];
+  var el = document.getElementById('sec-' + id);
+  if (!el) { toast('その章は、まだ朝の1枚にありません'); return; }
+  if (el.tagName === 'DETAILS') el.open = true;
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 1200);
 }
 function loadDoc(id) {
   api({ action: 'doc', fileId: id }).then(function (j) { S.docs[id] = j.doc; render(); })
@@ -552,6 +575,7 @@ function bind(root) {
   root.querySelectorAll('[data-op]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); press(b.dataset.op, b.dataset.id); }; });
   root.querySelectorAll('[data-open]').forEach(function (b) { b.onclick = function () { openTaskInFlow(b.dataset.open); }; });
   root.querySelectorAll('[data-flow]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); var v = b.dataset.flow; go('flow', v ? v.split('|') : []); }; });
+  root.querySelectorAll('[data-jump]').forEach(function (b) { b.onclick = function () { jump(b.dataset.jump); }; });
   root.querySelectorAll('[data-filter]').forEach(function (b) { b.onclick = function () { S.ui.filter = b.dataset.filter; save(LS.ui, S.ui); render(); }; });
   root.querySelectorAll('[data-seg]').forEach(function (b) { b.onclick = function () { S.ui.taskSeg = b.dataset.seg; save(LS.ui, S.ui); render(); }; });
   root.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { go(b.dataset.go); }; });
