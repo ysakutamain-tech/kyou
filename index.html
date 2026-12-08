@@ -2,127 +2,617 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ee">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="今日の1枚">
-<meta name="robots" content="noindex">
-<title>今日の1枚 — 通信の試験</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>今日の1枚</title>
 <style>
-:root{--bg:#f6f4ef;--card:#fff;--ink:#22302b;--sub:#66756f;--line:#d9d5ca;--ok:#2f7d5b;--ng:#b4472f;--acc:#d9822b}
+:root{--bg:#f6f3ee;--card:#fff;--ink:#22302b;--sub:#6b716d;--line:#e4dfd6;--accent:#c8692b;--accent-bg:#fbeee3;--ok:#2f7d5b;--ok-bg:#e5f3ec;--warn:#a0382b;--warn-bg:#fbe9e6;--mute:#b7b3ab;--turn:#9a4a2e;--turn-bg:#f6e3da}
+@media (prefers-color-scheme:dark){:root{--bg:#171a19;--card:#212625;--ink:#e8ebe9;--sub:#a3aaa6;--line:#323937;--accent:#e58a4a;--accent-bg:#3a2a1e;--ok:#5fc092;--ok-bg:#1d3329;--warn:#ec8a7d;--warn-bg:#3b2421;--mute:#5b625f;--turn:#f0a080;--turn-bg:#3b2a24}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;padding:16px env(safe-area-inset-right) 32px env(safe-area-inset-left)}
-main{max-width:520px;margin:0 auto;padding:0 12px}
-h1{font-size:20px;margin:8px 0 2px}
-p.lead{color:var(--sub);font-size:14px;margin:0 0 14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 12px}
-label{display:block;font-size:13px;color:var(--sub);margin:8px 0 4px}
-input{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
-button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 14px;width:100%;margin-top:12px;background:var(--ink);color:#fff}
-button.sub{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:400}
-button:disabled{opacity:.5}
-.row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding:6px 0;font-size:14px}
-.row:last-child{border-bottom:0}
-.row b{font-weight:600;text-align:right;word-break:break-all}
-.ok{color:var(--ok)}.ng{color:var(--ng)}
-#verdict{font-size:18px;font-weight:700;margin:0 0 6px}
-small{color:var(--sub)}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:16px;line-height:1.6;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 8px) 16px 8px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:10px}
+header h1{font-size:18px;margin:0;font-weight:600}
+header .date{color:var(--sub);font-size:14px}
+header .sync{margin-left:auto;font-size:12px;color:var(--sub);text-align:right}
+header .sync.bad{color:var(--warn)}
+main{padding:12px 14px calc(84px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;background:none;border:0;padding:10px 0 8px;font-size:13px;color:var(--sub);font-family:inherit}
+nav.tabs button.on{color:var(--accent);font-weight:600}
+nav.tabs .ic{display:block;font-size:20px;line-height:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px}
+.card h2{font-size:16px;margin:0 0 6px;font-weight:600}
+.muted{color:var(--sub);font-size:14px}
+.small{font-size:13px}
+.banner{background:var(--accent-bg);color:var(--accent);border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:14px}
+.banner.warn{background:var(--warn-bg);color:var(--warn)}
+.band{display:flex;gap:4px;overflow-x:auto;padding:2px 0 4px;margin:0 0 12px}
+.band .st{flex:1 0 auto;min-width:68px;text-align:center;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:4px 4px;font-size:12px;color:var(--sub)}
+.band .st b{display:block;font-size:13px;color:var(--ink);font-weight:500}
+.band .st.done{background:var(--ok-bg);border-color:transparent;color:var(--ok)}
+.band .st.done b{color:var(--ok)}
+.band .st.now{border:2px solid var(--accent)}
+.task{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.task:first-child{border-top:0}
+.chk{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:2px solid var(--mute);background:none;margin-top:1px;font-size:16px;color:#fff;display:flex;align-items:center;justify-content:center;padding:0}
+.chk.on{background:var(--ok);border-color:var(--ok)}
+.task .body{flex:1;min-width:0}
+.task .ttl{font-size:15px;word-break:break-word}
+.task.done .ttl{color:var(--sub);text-decoration:line-through}
+.task .meta{font-size:12px;color:var(--sub);margin-top:2px;display:flex;flex-wrap:wrap;gap:4px 10px}
+.task .meta .late{color:var(--warn)}
+.later-btn,.btn{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 9px;font-size:12px;font-family:inherit}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.big{padding:10px 14px;font-size:15px}
+.tag{display:inline-block;font-size:11px;border-radius:6px;padding:0 6px;background:var(--bg);color:var(--sub);border:1px solid var(--line)}
+.tag.turn{background:var(--turn-bg);color:var(--turn);border-color:transparent}
+.tag.hi{background:var(--warn-bg);color:var(--warn);border-color:transparent}
+.tag.later{background:var(--accent-bg);color:var(--accent);border-color:transparent}
+details.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 8px;padding:0 14px}
+details.sec>summary{list-style:none;padding:11px 0;font-weight:600;font-size:15px;cursor:pointer;display:flex;gap:8px;align-items:center}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"＋";margin-left:auto;color:var(--sub);font-weight:400}
+details.sec[open]>summary::after{content:"－"}
+details.sec .md{padding:0 0 12px}
+.part{font-size:13px;color:var(--sub);margin:16px 2px 6px;letter-spacing:.05em}
+.md{font-size:15px;word-break:break-word}
+.md h3,.md h4,.md h5{font-size:15px;margin:12px 0 4px}
+.md h2{font-size:16px;margin:14px 0 6px}
+.md h1{font-size:17px;margin:14px 0 6px}
+.md p{margin:4px 0}
+.md ul,.md ol{margin:4px 0;padding-left:1.4em}
+.md li{margin:2px 0}
+.md table{border-collapse:collapse;display:block;overflow-x:auto;font-size:13px;margin:6px 0}
+.md th,.md td{border:1px solid var(--line);padding:4px 6px;vertical-align:top;text-align:left}
+.md th{background:var(--bg)}
+.md code{background:var(--bg);border-radius:4px;padding:0 3px;font-size:13px}
+.md pre{background:var(--bg);border-radius:8px;padding:8px;overflow-x:auto;font-size:12px}
+.md blockquote{margin:6px 0;padding:2px 10px;border-left:3px solid var(--line);color:var(--sub)}
+.md a{color:var(--accent);word-break:break-all}
+.md .cb{display:inline-block;width:14px;height:14px;border:1.5px solid var(--sub);border-radius:3px;vertical-align:-2px;margin-right:4px}
+.md .cb.on{background:var(--ok);border-color:var(--ok)}
+.levels{display:flex;gap:4px;margin:0 0 8px}
+.levels span{flex:1;text-align:center;font-size:12px;border-radius:8px;padding:4px 0;background:var(--card);border:1px solid var(--line);color:var(--sub)}
+.levels span.past{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+.levels span.cur{background:var(--accent-bg);color:var(--accent);border:2px solid var(--accent);font-weight:600}
+.crumb{font-size:13px;color:var(--sub);margin:0 0 10px;line-height:1.8}
+.crumb a{color:var(--accent);text-decoration:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.chips button{border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:999px;padding:4px 11px;font-size:13px;font-family:inherit}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select{font-family:inherit;font-size:13px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.proj{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--mute);border-radius:12px;padding:10px 12px;margin:0 0 8px;font-family:inherit;color:var(--ink)}
+.proj.turn{border-left-color:var(--turn)}
+.proj.move{border-left-color:var(--ok)}
+.proj .nm{font-weight:600;font-size:15px}
+.proj .ln{font-size:13px;color:var(--sub);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.proj .row{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.stage{display:inline-flex;gap:2px;align-items:center}
+.stage i{display:inline-block;width:22px;height:6px;border-radius:3px;background:var(--line)}
+.stage i.p{background:var(--ok)}
+.stage i.c{background:var(--accent)}
+.stage .lb{font-size:12px;color:var(--sub);margin-left:4px;font-style:normal}
+.stage.none .lb{color:var(--mute)}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;flex:1;min-width:60px;max-width:140px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.red{color:var(--warn)}
+.next{display:inline-block;font-size:11px;color:#fff;background:var(--accent);border-radius:6px;padding:0 6px;margin-left:4px}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;margin:0 0 10px;overflow-x:auto}
+.seg button{flex:1 0 auto;background:none;border:0;border-radius:8px;padding:6px 10px;font-size:13px;color:var(--sub);font-family:inherit;white-space:nowrap}
+.seg button.on{background:var(--ink);color:var(--bg)}
+label.f{display:block;font-size:13px;color:var(--sub);margin:8px 0 2px}
+input.t{width:100%;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-family:inherit}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px dashed var(--line);font-size:14px}
+.kv:first-child{border-top:0}
+.kv b{font-weight:500;text-align:right}
+.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:13px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%}
+.toast.on{opacity:1;pointer-events:auto}
+.toast button{background:none;border:0;color:var(--accent);font-weight:600;margin-left:8px;font-family:inherit;font-size:13px}
+.empty{color:var(--sub);font-size:14px;padding:6px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.lnk{display:block;padding:10px 0;border-top:1px solid var(--line);color:var(--accent);text-decoration:none}
+.lnk:first-child{border-top:0}
 </style>
 </head>
 <body>
-<main>
-<h1>今日の1枚 — 通信の試験</h1>
-<p class="lead">このページから、先生の GAS に届くかだけを確かめます。データは何も読みません。</p>
-
-<div class="card">
-  <label for="url">GAS のウェブアプリの URL（https://script.google.com/macros/s/…/exec）</label>
-  <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false">
-  <label for="token">合言葉</label>
-  <input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
-  <button id="run">通信を試す（3回）</button>
-  <small>入れた2つは、この端末の中にだけ覚えます。</small>
-</div>
-
-<div class="card" id="result" hidden>
-  <p id="verdict"></p>
-  <div id="rows"></div>
-  <button class="sub" id="copy">結果をコピー（Claude に貼る用・合言葉は入りません）</button>
-</div>
-
-<div class="card">
-  <div class="row"><span>開き方</span><b id="mode"></b></div>
-  <div class="row"><span>この端末で最初に開いた日時</span><b id="first"></b></div>
-  <div class="row"><span>URL と合言葉の覚え</span><b id="saved"></b></div>
-</div>
-</main>
+<header><h1 id="appTitle">今日の1枚</h1><span class="date" id="hDate"></span><span class="sync" id="hSync"></span></header>
+<main id="main"></main>
+<nav class="tabs" id="tabs">
+  <button data-tab="today"><span class="ic">☀</span>今日</button>
+  <button data-tab="flow"><span class="ic">▤</span>流れ</button>
+  <button data-tab="tasks"><span class="ic">✓</span>タスク</button>
+  <button data-tab="more"><span class="ic">…</span>ほか</button>
+</nav>
+<div class="toast" id="toast"></div>
 <script>
-(function(){
-  var $=function(id){return document.getElementById(id)};
-  var store={
-    get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},
-    set:function(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
-  };
-  var standalone=(window.navigator.standalone===true)||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
-  $('mode').textContent=standalone?'ホーム画面のアイコンから':'ブラウザ（Safari など）から';
-  var first=store.get('k1_first');
-  if(!first){first=new Date().toLocaleString('ja-JP');store.set('k1_first',first)}
-  $('first').textContent=first;
-  var su=store.get('k1_url')||'',st=store.get('k1_token')||'';
-  $('url').value=su;$('token').value=st;
-  $('saved').textContent=(su&&st)?'覚えている':'まだ（入れて試すと覚えます）';
-  var lastText='';
+'use strict';
+var APP_VERSION = 'app-1.0.1';
+var LS = { cfg: 'kyou.cfg', pack: 'kyou.pack', queue: 'kyou.queue', over: 'kyou.over', links: 'kyou.links', ui: 'kyou.ui' };
+var STAGES = ['考える', '案を出す', '採否', 'やる', '確かめる'];
 
-  function once(url,token,n){
-    var t0=performance.now();
-    return fetch(url,{method:'POST',redirect:'follow',body:JSON.stringify({token:token,echo:'test'+n})})
-      .then(function(r){return r.text().then(function(tx){return {status:r.status,text:tx}})})
-      .then(function(r){
-        var ms=Math.round(performance.now()-t0),j=null;
-        try{j=JSON.parse(r.text)}catch(e){}
-        return {ms:ms,status:r.status,json:j,raw:j?'':r.text.slice(0,80)};
-      })
-      .catch(function(e){return {ms:Math.round(performance.now()-t0),status:0,json:null,raw:String(e&&e.message||e)}});
-  }
-  function row(a,b,cls){var d=document.createElement('div');d.className='row';var s=document.createElement('span');s.textContent=a;var x=document.createElement('b');x.textContent=b;if(cls)x.className=cls;d.appendChild(s);d.appendChild(x);return d}
+function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('この端末に保存できませんでした'); } }
 
-  $('run').addEventListener('click',function(){
-    var url=$('url').value.trim(),token=$('token').value.trim();
-    if(!/^https:\/\/script\.google\.com\/macros\/s\/[^\/]+\/exec$/.test(url)){
-      $('result').hidden=false;$('verdict').textContent='URL の形が違います';$('verdict').className='ng';
-      $('rows').textContent='https://script.google.com/macros/s/…/exec の形のものを貼ってください。';return;
+var S = {
+  cfg: load(LS.cfg, { url: '', token: '' }),
+  pack: load(LS.pack, null),
+  queue: load(LS.queue, []),
+  over: load(LS.over, {}),
+  links: load(LS.links, [{ name: 'タスク管理 Web アプリ（PC 版・GAS）', url: 'https://script.google.com/macros/s/AKfycbxO_oJ94QehC8tnRtNsEnPJ3e8HLWvHfmUbjWukti95Xg2prjftg6b6_-AxFKwhiMOo/exec' }]),
+  ui: load(LS.ui, { tab: 'today', flow: [], taskSeg: 'today', filter: 'all', sort: 'rank' }),
+  status: '', busy: false, docs: {}
+};
+S.queue.forEach(function (q) { delete q.sending; });
+
+/* ---------- 文字の安全・日付 ---------- */
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function jstToday() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
+function addDays(ymd, n) { var d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function weekEnd(ymd) { var d = new Date(ymd + 'T00:00:00Z'); var dow = (d.getUTCDay() + 6) % 7; return addDays(ymd, 6 - dow); }
+function md2(ymd) { if (!ymd) return ''; return (+ymd.slice(5, 7)) + '/' + (+ymd.slice(8, 10)); }
+function wd(ymd) { return '日月火水木金土'[new Date(ymd + 'T00:00:00Z').getUTCDay()]; }
+function today() { return jstToday(); }
+function hm(iso) { return iso ? iso.slice(11, 16) : ''; }
+
+/* ---------- 小さな Markdown 表示（見出し・箇条書き・表・チェック欄・リンク） ---------- */
+function inline(s) {
+  s = esc(s);
+  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  s = s.replace(/(^|[\s（(｜])(https?:\/\/[^\s<）)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+  s = s.replace(/\\(?=[_*#\[\]()`>~|-])/g, '');
+  return s;
+}
+function mdToHtml(md) {
+  var lines = String(md || '').replace(/\r\n?/g, '\n').split('\n');
+  var out = [], i = 0, stack = [];
+  function closeLists(level) { while (stack.length > level) out.push('</li></' + stack.pop().t + '>'); }
+  while (i < lines.length) {
+    var l = lines[i];
+    if (/^\s*```/.test(l)) { closeLists(0); var buf = []; i++; while (i < lines.length && !/^\s*```/.test(lines[i])) buf.push(lines[i++]); i++; out.push('<pre>' + esc(buf.join('\n')) + '</pre>'); continue; }
+    if (/^\s*\|.*\|\s*$/.test(l) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {
+      closeLists(0);
+      var cells = function (x) { return x.trim().replace(/^\||\|$/g, '').split('|').map(function (c) { return c.trim(); }); };
+      var h = cells(l); i += 2; var body = [];
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) body.push(cells(lines[i++]));
+      out.push('<table><tr>' + h.map(function (c) { return '<th>' + inline(c) + '</th>'; }).join('') + '</tr>' + body.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + inline(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>');
+      continue;
     }
-    if(!token){$('result').hidden=false;$('verdict').textContent='合言葉が空です';$('verdict').className='ng';$('rows').textContent='';return}
-    store.set('k1_url',url);store.set('k1_token',token);$('saved').textContent='覚えている';
-    var btn=$('run');btn.disabled=true;btn.textContent='試しています…';
-    var out=[];
-    once(url,token,1).then(function(r){out.push(r);return once(url,token,2)})
-      .then(function(r){out.push(r);return once(url,token,3)})
-      .then(function(r){
-        out.push(r);
-        var okN=out.filter(function(o){return o.json&&o.json.ok===true}).length;
-        var unauth=out.some(function(o){return o.json&&o.json.error==='unauthorized'});
-        var v=$('verdict'),rows=$('rows');rows.textContent='';
-        if(okN===3){v.textContent='届きました（3回とも）';v.className='ok'}
-        else if(unauth){v.textContent='GAS には届いたが、合言葉が違います';v.className='ng'}
-        else{v.textContent='届きませんでした（'+okN+'／3）';v.className='ng'}
-        var lines=['今日の1枚 通信の試験','判定：'+v.textContent,'開き方：'+$('mode').textContent];
-        out.forEach(function(o,i){
-          var s=o.json?(o.json.ok?('OK '+o.json.version+' '+o.json.serverTime):('NG '+(o.json.error||o.json.msg||''))):('NG status='+o.status+' '+o.raw);
-          rows.appendChild(row((i+1)+'回目 '+o.ms+' ミリ秒',s,(o.json&&o.json.ok)?'ok':'ng'));
-          lines.push((i+1)+'回目：'+o.ms+'ms '+s);
-        });
-        lines.push('最初に開いた日時：'+$('first').textContent);
-        lines.push('端末：'+navigator.userAgent);
-        lastText=lines.join('\n');
-        $('result').hidden=false;btn.disabled=false;btn.textContent='通信を試す（3回）';
+    var hd = l.match(/^(#{1,6})\s+(.*)$/);
+    if (hd) { closeLists(0); var lv = Math.min(5, Math.max(1, hd[1].length)); out.push('<h' + lv + '>' + inline(hd[2]) + '</h' + lv + '>'); i++; continue; }
+    if (/^\s*(---|\*\*\*)\s*$/.test(l)) { closeLists(0); i++; continue; }
+    var li = l.match(/^(\s*)([-*]|\d+[\.．])\s+(.*)$/) || l.match(/^(\s*)([-*]|\d+[\.．])\s*$/);
+    if (li) {
+      var depth = Math.floor(li[1].replace(/\t/g, '  ').length / 2) + 1;
+      var type = /\d/.test(li[2]) ? 'ol' : 'ul';
+      var liTag = type === 'ol' ? '<li value="' + parseInt(li[2], 10) + '">' : '<li>';
+      var txt = li[3] || '';
+      if (depth > stack.length) { while (stack.length < depth) { out.push('<' + type + '>' + liTag); stack.push({ t: type }); } }
+      else { closeLists(depth); if (stack[depth - 1].t !== type) { out.push('</li></' + stack.pop().t + '><' + type + '>' + liTag); stack.push({ t: type }); } else out.push('</li>' + liTag); }
+      var cb = txt.match(/^\[( |x|X)\]\s*(.*)$/);
+      if (cb) txt = '<span class="cb' + (cb[1] === ' ' ? '' : ' on') + '"></span>' + inline(cb[2]); else txt = inline(txt);
+      out.push(txt.replace(/\\$/, '<br>'));
+      i++; continue;
+    }
+    if (/^\s*>/.test(l)) { closeLists(0); var q = []; while (i < lines.length && /^\s*>/.test(lines[i])) q.push(lines[i++].replace(/^\s*>\s?/, '')); out.push('<blockquote>' + mdToHtml(q.join('\n')) + '</blockquote>'); continue; }
+    if (!l.trim()) { closeLists(0); i++; continue; }
+    if (stack.length && /^\s+/.test(l)) { out.push('<br>' + inline(l.trim()).replace(/\\$/, '')); i++; continue; }
+    closeLists(0);
+    out.push('<p>' + inline(l).replace(/\\$/, '<br>') + '</p>');
+    i++;
+  }
+  closeLists(0);
+  return out.join('');
+}
+
+/* ---------- 手元の変化（送ったがまだ台帳に入っていないもの） ---------- */
+function taskState(t) {
+  var o = S.over[t.id];
+  var st = { done: t.done, later: t.later };
+  if (o) { if (o.op === 'done') { st.done = true; st.later = false; } else if (o.op === 'undone') { st.done = false; } else if (o.op === 'later') { st.later = true; st.done = false; } }
+  return st;
+}
+function pruneOver() {
+  if (!S.pack) return;
+  var gen = Date.parse(S.pack.generatedAt);
+  var byId = {}; S.pack.tasks.forEach(function (t) { byId[t.id] = t; });
+  Object.keys(S.over).forEach(function (id) {
+    var o = S.over[id], t = byId[id];
+    var applied = t && ((o.op === 'done' && t.done) || (o.op === 'undone' && !t.done) || (o.op === 'later' && t.later));
+    var old = gen - o.sentAt > 20 * 60e3 && o.sentAt;
+    if ((applied && o.sentAt && gen > o.sentAt) || old) delete S.over[id];
+  });
+  save(LS.over, S.over);
+}
+
+/* ---------- 押す ---------- */
+var sendTimer = null;
+function press(op, id) {
+  var at = new Date().toISOString();
+  var opId = 'o-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+  var unsent = S.queue.filter(function (q) { return q.id === id && !q.sending; });
+  S.queue = S.queue.filter(function (q) { return !(q.id === id && !q.sending); });
+  var cancel = op === 'undone' && unsent.length && unsent[unsent.length - 1].op === 'done' && !S.queue.some(function (q) { return q.id === id; });
+  if (cancel) delete S.over[id];
+  else { S.queue.push({ opId: opId, op: op, id: id, at: at }); S.over[id] = { op: op, at: at, sentAt: 0 }; }
+  save(LS.queue, S.queue); save(LS.over, S.over);
+  render();
+  var t = findTask(id);
+  var name = t ? t.title.slice(0, 18) : '';
+  if (op === 'done') toast('済にしました：' + name, '戻す', function () { press('undone', id); });
+  else if (op === 'later') toast('明日以降へ（朝に Claude が組み直します）');
+  else toast('済を戻しました：' + name);
+  clearTimeout(sendTimer);
+  sendTimer = setTimeout(flush, 3000);
+}
+function findTask(id) { if (!S.pack) return null; for (var i = 0; i < S.pack.tasks.length; i++) if (S.pack.tasks[i].id === id) return S.pack.tasks[i]; return null; }
+
+function api(body) {
+  if (S.cfg.url === 'demo') return Promise.resolve(demoApi(body));
+  if (!S.cfg.url || !S.cfg.token) return Promise.reject(new Error('接続の設定がまだです（ほか → 接続の設定）'));
+  body.token = S.cfg.token;
+  return fetch(S.cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
+    .then(function (r) { if (!r.ok) throw new Error('通信エラー ' + r.status); return r.json(); })
+    .then(function (j) {
+      if (j.ok) return j;
+      var m = { unauthorized: '合言葉が違います', not_allowed: 'アプリでは開けない手順書です', server_error: 'ハブGAS でエラー：' + (j.msg || '') }[j.error] || ('エラー：' + j.error);
+      throw new Error(m);
+    });
+}
+function flush() {
+  var batch = S.queue.filter(function (q) { return !q.sending; }).slice(0, 40);
+  if (!batch.length) return Promise.resolve();
+  batch.forEach(function (q) { q.sending = true; });
+  setStatus('送信中…');
+  return api({ action: 'send', ops: batch.map(function (q) { return { opId: q.opId, op: q.op, id: q.id, at: q.at }; }) })
+    .then(function (j) {
+      var acc = {}; (j.accepted || []).forEach(function (x) { acc[x] = true; });
+      var now = Date.now();
+      S.queue = S.queue.filter(function (q) {
+        if (acc[q.opId]) { if (S.over[q.id] && S.over[q.id].at === q.at) S.over[q.id].sentAt = now; return false; }
+        q.sending = false; return true;
       });
+      save(LS.queue, S.queue); save(LS.over, S.over);
+      setStatus(''); render();
+      if (S.queue.length) setTimeout(flush, 1500);
+    })
+    .catch(function (e) {
+      batch.forEach(function (q) { q.sending = false; });
+      save(LS.queue, S.queue);
+      setStatus('送れませんでした（あとで送り直します）', true);
+    });
+}
+
+function refresh(fresh) {
+  if (S.busy) return Promise.resolve();
+  S.busy = true; setStatus('更新中…');
+  return api({ action: 'pack', since: S.pack && !fresh ? S.pack.generatedAt : '', fresh: !!fresh })
+    .then(function (j) {
+      if (j.pack) { S.pack = j.pack; save(LS.pack, S.pack); }
+      pruneOver();
+      S.busy = false; setStatus(''); render();
+    })
+    .catch(function (e) { S.busy = false; setStatus(e.message, true); render(); })
+    .then(function () { if (S.queue.length) flush(); });
+}
+
+/* ---------- 画面の土台 ---------- */
+function setStatus(s, bad) { S.status = s; S.statusBad = !!bad; paintHeader(); }
+function paintHeader() {
+  var t = today();
+  document.getElementById('hDate').textContent = md2(t) + '（' + wd(t) + '）';
+  var el = document.getElementById('hSync');
+  var parts = [];
+  if (S.status) parts.push(S.status);
+  else if (S.pack) parts.push('更新 ' + hm(S.pack.generatedAt));
+  if (S.queue.length) parts.push('送信待ち ' + S.queue.length + '件');
+  el.textContent = parts.join('・');
+  el.className = 'sync' + (S.statusBad || S.queue.length ? ' bad' : '');
+}
+var toastTimer = null;
+function toast(msg, act, fn) {
+  var el = document.getElementById('toast');
+  el.innerHTML = esc(msg) + (act ? '<button id="toastAct">' + esc(act) + '</button>' : '');
+  el.classList.add('on');
+  if (act) document.getElementById('toastAct').onclick = function () { el.classList.remove('on'); fn(); };
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.classList.remove('on'); }, act ? 5000 : 2500);
+}
+function go(tab, flow) { S.ui.tab = tab; if (flow) S.ui.flow = flow; save(LS.ui, S.ui); render(); window.scrollTo(0, 0); }
+
+function render() {
+  paintHeader();
+  document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === S.ui.tab); });
+  var m = document.getElementById('main');
+  if (!S.pack && S.ui.tab !== 'more') { m.innerHTML = firstRun(); bind(m); return; }
+  var html = { today: viewToday, flow: viewFlow, tasks: viewTasks, more: viewMore }[S.ui.tab]();
+  m.innerHTML = html;
+  bind(m);
+}
+function firstRun() {
+  return '<div class="card"><h2>はじめに</h2><p class="muted">ハブGAS の URL と合言葉を入れると、今日の1枚が出ます。ホーム画面のアイコンから開いたときは、Safari とは別に覚えるので、もう一度入れます。</p>' +
+    '<div class="actions"><button class="btn primary big" data-go="more">接続の設定へ</button><button class="btn big" data-demo="1">見本で触ってみる</button></div>' +
+    (S.status ? '<p class="banner warn">' + esc(S.status) + '</p>' : '') + '</div>';
+}
+
+/* ---------- 部品 ---------- */
+function stageBar(stage, standing) {
+  if (standing) return '<span class="tag">受け皿の仕事</span>';
+  if (!stage) return '<span class="stage none">' + STAGES.map(function () { return '<i></i>'; }).join('') + '<em class="lb">段階：まだ</em></span>';
+  var n = +stage;
+  return '<span class="stage">' + STAGES.map(function (s, i) { return '<i class="' + (i + 1 < n ? 'p' : i + 1 === n ? 'c' : '') + '"></i>'; }).join('') + '<em class="lb">' + esc(STAGES[n - 1]) + (n === 3 ? '（あなたの番）' : '') + '</em></span>';
+}
+function taskRow(t, opt) {
+  opt = opt || {};
+  var st = taskState(t);
+  var d = today();
+  var meta = [];
+  if (t.time && !st.later) meta.push(esc(t.time));
+  if (opt.showDo && t.doDate && !st.later) meta.push('実行 ' + md2(t.doDate) + (t.doDate < d ? '' : ''));
+  if (t.deadline) meta.push('<span class="' + (t.deadline < d && !st.done ? 'late' : '') + '">〆' + md2(t.deadline) + '</span>');
+  if (st.later) meta.push('<span class="tag later">組み直し待ち</span>');
+  if (opt.work && !t.solo) { var w = workById(t.workId); if (w) meta.push(esc(w.title.slice(0, 24))); }
+  if (t.category === 'プライベート') meta.push('<span class="tag">私</span>');
+  if (opt.next) meta.push('<span class="next">次はここ</span>');
+  var right = st.done ? '<button class="btn" data-op="undone" data-id="' + esc(t.id) + '">戻す</button>'
+    : (st.later ? '' : '<button class="later-btn" data-op="later" data-id="' + esc(t.id) + '">明日以降へ</button>');
+  return '<div class="task' + (st.done ? ' done' : '') + '">' +
+    '<button class="chk' + (st.done ? ' on' : '') + '" aria-label="済" data-op="' + (st.done ? 'undone' : 'done') + '" data-id="' + esc(t.id) + '">' + (st.done ? '✓' : '') + '</button>' +
+    '<div class="body" data-open="' + esc(t.id) + '"><div class="ttl">' + esc(t.title) + '</div><div class="meta">' + meta.map(function (m) { return '<span>' + m + '</span>'; }).join('') + '</div></div>' + right + '</div>';
+}
+function workById(id) { if (!S.pack) return null; for (var i = 0; i < S.pack.works.length; i++) if (S.pack.works[i].id === id) return S.pack.works[i]; return null; }
+function projByNo(no) { if (!S.pack) return null; for (var i = 0; i < S.pack.projects.length; i++) if (S.pack.projects[i].no === no) return S.pack.projects[i]; return null; }
+function byTime(a, b) { return (a.doDate || '9') < (b.doDate || '9') ? -1 : (a.doDate || '9') > (b.doDate || '9') ? 1 : ((a.time || '99') < (b.time || '99') ? -1 : (a.time || '99') > (b.time || '99') ? 1 : 0); }
+function openTasks() { return S.pack.tasks.filter(function (t) { return !t.isWork; }); }
+
+/* ---------- 今日 ---------- */
+function nowSlot(band) {
+  var n = new Date(Date.now() + 9 * 3600e3); var m = n.getUTCHours() * 60 + n.getUTCMinutes();
+  var keys = m < 8 * 60 + 20 ? 'morning' : m < 9 * 60 + 6 ? 'sort1' : m < 16 * 60 + 53 ? 'sort2' : m < 17 * 60 + 14 ? 'draft' : 'night';
+  return keys;
+}
+function viewToday() {
+  var p = S.pack, d = p.daily, h = [];
+  if (p.warnings && p.warnings.length) h.push('<div class="banner warn">' + p.warnings.map(esc).join('<br>') + '</div>');
+  if (!d) h.push('<div class="banner">朝の1枚がまだ届いていません（きのうの分もありません）。</div>');
+  else if (d.isYesterday) h.push('<div class="banner">きのうの朝の1枚です（今日の分はまだ届いていません）。</div>');
+  if (d && d.band) {
+    var now = nowSlot(d.band);
+    h.push('<div class="band">' + d.band.map(function (b) { return '<div class="st' + (b.done ? ' done' : '') + (b.key === now && !b.done ? ' now' : '') + '">' + esc(b.time) + '<b>' + (b.done ? '✓ ' : '') + esc(b.label) + '</b></div>'; }).join('') + '</div>');
+  }
+  if (d && d.head) h.push('<div class="card md">' + mdToHtml(d.head) + '</div>');
+  var kimo = d ? d.sections.filter(function (s) { return s.key === 'kimo'; })[0] : null;
+  if (kimo) h.push('<div class="card"><h2>今日のキモ</h2><div class="md">' + mdToHtml(kimo.body) + '</div></div>');
+  var t0 = today();
+  var all = openTasks();
+  var todayList = all.filter(function (t) { var st = taskState(t); return t.doDate === t0 && !st.later && (!t.done || st.done); }).sort(byTime);
+  var overdue = all.filter(function (t) { var st = taskState(t); return !t.done && !st.later && t.doDate && t.doDate < t0; }).sort(byTime);
+  var later = all.filter(function (t) { return taskState(t).later && !taskState(t).done; });
+  var doneN = todayList.filter(function (t) { return taskState(t).done; }).length;
+  h.push('<div class="card"><h2>今日のタスク <span class="muted">済 ' + doneN + '／' + todayList.length + '</span></h2>' +
+    (todayList.length ? todayList.map(function (t) { return taskRow(t, { work: true }); }).join('') : '<div class="empty">今日の実行日のタスクはありません。</div>') +
+    (later.length ? '<p class="muted small" style="margin:8px 0 0">組み直し待ち ' + later.length + '件（あすの朝 Claude が置き直します）</p>' : '') + '</div>');
+  if (overdue.length) h.push('<details class="sec"><summary>前から残っている <span class="tag hi">' + overdue.length + '件</span></summary><div class="md">' + overdue.map(function (t) { return taskRow(t, { work: true, showDo: true }); }).join('') + '</div></details>');
+  if (d && d.band && d.band[4] && d.band[4].done) h.push('<div class="card"><h2>夜</h2><p class="muted">夕方の下書きが届いています。残りに「済」か「明日以降へ」を付けてから、Claude に話して締めます。</p></div>');
+  if (d) {
+    h.push('<div class="part">朝の1枚のつづき</div>');
+    var secs = d.sections, i = 0;
+    while (i < secs.length) {
+      var s = secs[i];
+      if (s.key === 'kimo') { i++; continue; }
+      if (s.level === 1) { h.push('<div class="part">' + esc(s.title.replace(/[（(].*$/, '')) + '</div>'); i++; continue; }
+      var body = s.body, j = i + 1;
+      while (j < secs.length && secs[j].level > s.level) { body += '\n\n' + '#'.repeat(Math.min(5, secs[j].level + 1)) + ' ' + secs[j].title + '\n' + secs[j].body; j++; }
+      h.push('<details class="sec"><summary>' + esc(s.title) + '</summary><div class="md">' + (body.trim() ? mdToHtml(body) : '<div class="empty">（まだ書かれていません）</div>') + '</div></details>');
+      i = j;
+    }
+  }
+  return h.join('');
+}
+
+/* ---------- 流れ（プロジェクト › 仕事 › 段取り › やり方） ---------- */
+function viewFlow() {
+  var f = S.ui.flow || [];
+  var lvl = f.length;
+  var names = ['プロジェクト', '仕事', '段取り', 'やり方'];
+  var h = ['<div class="levels">' + names.map(function (n, i) { return '<span class="' + (i < lvl ? 'past' : i === lvl ? 'cur' : '') + '">' + (i + 1) + ' ' + n + '</span>'; }).join('') + '</div>'];
+  var crumb = ['<a href="#" data-flow="">全体</a>'];
+  var P = f[0] ? projByNo(f[0]) : null, W = f[1] ? workById(f[1]) : null, T = f[2] ? findTask(f[2]) : null;
+  if (P) crumb.push('<a href="#" data-flow="' + esc(P.no) + '">' + esc(P.no + ' ' + P.name) + '</a>');
+  if (W) crumb.push('<a href="#" data-flow="' + esc(P.no + '|' + W.id) + '">' + esc(W.title) + '</a>');
+  if (T) crumb.push(esc(T.title));
+  h.push('<div class="crumb">' + crumb.join(' › ') + '</div>');
+  if (lvl === 0) h.push(flowProjects());
+  else if (lvl === 1 && P) h.push(flowWorks(P));
+  else if (lvl === 2 && W) h.push(flowSteps(P, W));
+  else if (lvl === 3 && T) h.push(flowHow(T));
+  else { S.ui.flow = []; return viewFlow(); }
+  return h.join('');
+}
+function flowProjects() {
+  var ps = S.pack.projects.slice();
+  var filt = S.ui.filter || 'all';
+  var cls = function (p) { return p.myTurn > 0 ? 'turn' : (p.updatedDays != null && p.updatedDays <= 14 ? 'move' : 'quiet'); };
+  if (filt !== 'all') ps = ps.filter(function (p) { return cls(p) === filt; });
+  var sort = S.ui.sort || 'rank';
+  if (sort === 'recent') ps.sort(function (a, b) { return (a.updatedDays == null ? 9999 : a.updatedDays) - (b.updatedDays == null ? 9999 : b.updatedDays); });
+  if (sort === 'stale') ps.sort(function (a, b) { return (b.updatedDays == null ? 9999 : b.updatedDays) - (a.updatedDays == null ? 9999 : a.updatedDays); });
+  var count = function (k) { return S.pack.projects.filter(function (p) { return k === 'all' || cls(p) === k; }).length; };
+  var chips = [['all', 'すべて'], ['turn', 'あなたの番'], ['move', '動いている'], ['quiet', 'しばらく動きなし']];
+  var h = ['<div class="chips">' + chips.map(function (c) { return '<button class="' + (filt === c[0] ? 'on' : '') + '" data-filter="' + c[0] + '">' + c[1] + ' ' + count(c[0]) + '</button>'; }).join('') + '</div>',
+    '<div style="margin:0 0 10px" class="muted small">並べ替え <select id="sortSel"><option value="rank">重要度順</option><option value="recent">最後に動いた順</option><option value="stale">動きなしが長い順</option></select></div>'];
+  ps.forEach(function (p) {
+    var w = p.topWork ? workById(p.topWork) : null;
+    var upd = p.updatedDays == null ? (p.board && p.board.updated ? esc(p.board.updated.slice(0, 16)) : '更新の記録なし') : (p.updatedDays === 0 ? '今日 更新' : '<span class="' + (p.updatedDays > 14 ? 'red' : '') + '">' + p.updatedDays + '日前 更新</span>');
+    h.push('<button class="proj ' + cls(p) + '" data-flow="' + esc(p.no) + '"><div class="nm">' + esc(p.no + ' ' + p.name) + ' ' +
+      '<span class="tag' + (p.importance === '高' ? ' hi' : '') + '">重要度 ' + esc(p.importance) + '</span>' + (p.myTurn ? ' <span class="tag turn">あなたの番 ' + p.myTurn + '</span>' : '') + '</div>' +
+      (p.board && p.board.next ? '<div class="ln">次の一手：' + esc(p.board.next) + '</div>' : '') +
+      '<div class="row">' + (w ? stageBar(w.stage, w.standing) : '') + '<span class="muted small">仕事 ' + p.workIds.length + '・' + upd + (p.nextDeadline ? '・〆' + md2(p.nextDeadline) : '') + '</span></div></button>');
   });
-  $('copy').addEventListener('click',function(){
-    var b=$('copy');
-    function done(ok){b.textContent=ok?'コピーしました':'コピーできませんでした（画面を写真で送ってください）'}
-    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(lastText).then(function(){done(true)},function(){done(false)})}
-    else done(false);
+  if (!ps.length) h.push('<div class="empty">当てはまるプロジェクトはありません。</div>');
+  return h.join('');
+}
+function flowWorks(P) {
+  var h = [];
+  var b = P.board;
+  h.push('<div class="card"><h2>' + esc(P.no + ' ' + P.name) + '</h2>' + (P.oneLine ? '<p class="muted small" style="margin:0 0 6px">' + esc(P.oneLine) + '</p>' : '') +
+    (b ? ['ここまで:done', '次の一手:next', '止まっていること:blocked'].map(function (x) { var k = x.split(':'); return b[k[1]] ? '<div class="kv"><span class="muted">' + k[0] + '</span><b>' + esc(b[k[1]]) + '</b></div>' : ''; }).join('') +
+      '<p class="muted small" style="margin:6px 0 0">' + esc(b.updated || '') + '</p>' : '<p class="muted small">進み具合ボードに節がありません。</p>') + '</div>');
+  if (!P.workIds.length) h.push('<div class="empty">終わっていない仕事はありません。</div>');
+  P.workIds.forEach(function (id) {
+    var w = workById(id); if (!w) return;
+    var pct = w.total ? Math.round(w.doneCount / w.total * 100) : 0;
+    h.push('<button class="proj ' + (w.stage === '3' ? 'turn' : 'move') + '" data-flow="' + esc(P.no + '|' + w.id) + '"><div class="nm">' + esc(w.title) + '</div>' +
+      '<div class="row">' + stageBar(w.stage, w.standing) + '</div>' +
+      '<div class="row"><span class="bar"><i style="width:' + pct + '%"></i></span><span class="muted small">済 ' + w.doneCount + '／' + w.total + (w.nextDeadline || w.deadline ? '・〆' + md2(w.nextDeadline || w.deadline) : '') + '</span></div></button>');
   });
-})();
+  return h.join('');
+}
+function flowSteps(P, W) {
+  var steps = openTasks().filter(function (t) { return t.workId === W.id; });
+  var open = steps.filter(function (t) { return !taskState(t).done; }).sort(function (a, b) {
+    var la = taskState(a).later, lb = taskState(b).later; if (la !== lb) return la ? 1 : -1; return byTime(a, b) || ((a.deadline || '9') < (b.deadline || '9') ? -1 : 1); });
+  var done = steps.filter(function (t) { return taskState(t).done; });
+  var h = ['<div class="card"><h2>' + esc(W.title) + '</h2><div class="row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + stageBar(W.stage, W.standing) +
+    '<span class="muted small">済 ' + W.doneCount + '／' + W.total + (W.deadline ? '・〆' + md2(W.deadline) : '') + '</span></div>' +
+    (W.folder ? '<p class="small" style="margin:6px 0 0"><a href="' + esc(W.folder) + '" target="_blank" rel="noopener" style="color:var(--accent)">資料のフォルダを開く</a></p>' : '') + '</div>'];
+  h.push('<div class="card"><h2>段取り</h2>' + (open.length ? open.map(function (t, i) { return taskRow(t, { showDo: true, next: i === 0 && !taskState(t).later }); }).join('') : '<div class="empty">終わっていない段取りはありません。</div>') + '</div>');
+  if (done.length) h.push('<details class="sec"><summary>最近済にした（' + done.length + '）</summary><div class="md">' + done.map(function (t) { return taskRow(t); }).join('') + '</div></details>');
+  return h.join('');
+}
+function flowHow(T) {
+  var st = taskState(T);
+  var h = ['<div class="card"><h2>' + esc(T.title) + '</h2><div class="meta muted small">' +
+    [T.doDate && !st.later ? '実行 ' + md2(T.doDate) + (T.time ? ' ' + T.time : '') : '', T.deadline ? '〆' + md2(T.deadline) : '', st.later ? '組み直し待ち' : '', st.done ? '済' : ''].filter(Boolean).join('・') + '</div>' +
+    '<div class="actions">' + (st.done ? '<button class="btn big" data-op="undone" data-id="' + esc(T.id) + '">済を戻す</button>'
+      : '<button class="btn primary big" data-op="done" data-id="' + esc(T.id) + '">済にする</button>' + (st.later ? '' : '<button class="btn big" data-op="later" data-id="' + esc(T.id) + '">明日以降へ</button>')) + '</div>' +
+    (T.folder ? '<a class="small" style="color:var(--accent)" href="' + esc(T.folder) + '" target="_blank" rel="noopener">資料のフォルダを開く</a>' : '') + '</div>'];
+  if (T.procId) {
+    var doc = (S.pack.docs && S.pack.docs[T.procId]) || S.docs[T.procId];
+    if (!doc) { h.push('<div class="card"><h2>手順書</h2><p class="muted" id="docWait">読み込み中…</p></div>'); setTimeout(function () { loadDoc(T.procId); }, 0); }
+    else if (doc.blocked) h.push('<div class="card"><h2>手順書</h2><p class="muted">アプリでは開けない手順書です（' + esc({ lock: '🔒 の下にある', type: '.md ではない', size: '大きすぎる' }[doc.blocked] || 'Claude_Agent の外にある') + '）。' + (doc.folderUrl ? '<a style="color:var(--accent)" href="' + esc(doc.folderUrl) + '" target="_blank" rel="noopener">フォルダを開く</a>' : '') + '</p></div>');
+    else h.push('<div class="card"><h2>手順書 <span class="muted small">' + esc(doc.name) + '</span></h2><div class="md">' + mdToHtml(doc.text) + '</div>' + (doc.folderUrl ? '<p class="small"><a style="color:var(--accent)" href="' + esc(doc.folderUrl) + '" target="_blank" rel="noopener">フォルダを開く</a></p>' : '') + '</div>');
+  }
+  var note = T.note.replace(/^〔組み直し[^〕]*〕\s*/, '');
+  if (note && (!T.procId || note.replace(/手順：[^\n]*/, '').trim())) h.push('<div class="card"><h2>' + (T.procId ? 'メモ' : 'やり方（メモ）') + '</h2><div class="md">' + mdToHtml(note) + '</div></div>');
+  if (!note && !T.procId) h.push('<div class="card"><p class="muted">手順書もメモもまだありません。</p></div>');
+  return h.join('');
+}
+function loadDoc(id) {
+  api({ action: 'doc', fileId: id }).then(function (j) { S.docs[id] = j.doc; render(); })
+    .catch(function (e) { var el = document.getElementById('docWait'); if (el) el.textContent = e.message; });
+}
+
+/* ---------- タスク ---------- */
+function viewTasks() {
+  var seg = S.ui.taskSeg || 'today';
+  var t0 = today(), t1 = addDays(t0, 1), we = weekEnd(t0);
+  var all = openTasks();
+  var openOf = function (f) { return all.filter(function (t) { var st = taskState(t); return !st.done && !st.later && f(t); }).sort(byTime); };
+  var lists = {
+    today: openOf(function (t) { return t.doDate && t.doDate <= t0; }),
+    tomorrow: openOf(function (t) { return t.doDate === t1; }),
+    week: openOf(function (t) { return t.doDate > t1 && t.doDate <= we; }),
+    later: all.filter(function (t) { var st = taskState(t); return st.later && !st.done; }),
+    done: all.filter(function (t) { return taskState(t).done; }).sort(function (a, b) { return a.updated < b.updated ? 1 : -1; })
+  };
+  var names = [['today', '今日'], ['tomorrow', '明日'], ['week', '今週'], ['later', '組み直し待ち'], ['done', '済（7日）']];
+  var h = ['<div class="seg">' + names.map(function (n) { return '<button class="' + (seg === n[0] ? 'on' : '') + '" data-seg="' + n[0] + '">' + n[1] + ' ' + lists[n[0]].length + '</button>'; }).join('') + '</div>'];
+  var L = lists[seg];
+  var tip = { today: '今日より前の実行日で残っているものも、ここに入ります。', later: '「明日以降へ」を押したもの。次の朝 Claude が締切から逆算して置き直します。', done: '最近7日に済にした段取り。押し間違えたら「戻す」。' }[seg];
+  h.push('<div class="card">' + (tip ? '<p class="muted small" style="margin:0 0 4px">' + tip + '</p>' : '') + (L.length ? L.map(function (t) { return taskRow(t, { work: true, showDo: seg !== 'today' }); }).join('') : '<div class="empty">ありません。</div>') + '</div>');
+  return h.join('');
+}
+
+/* ---------- ほか ---------- */
+function viewMore() {
+  var p = S.pack;
+  var h = ['<div class="card"><h2>接続の設定</h2><p class="muted small">この端末の中にだけ覚えます。ホーム画面のアイコンと Safari は別々に覚えます。</p>' +
+    '<label class="f">ハブGAS のウェブアプリの URL（…/exec）</label><input class="t" id="cfgUrl" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(S.cfg.url === 'demo' ? '' : S.cfg.url) + '">' +
+    '<label class="f">合言葉</label><input class="t" id="cfgTok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(S.cfg.token) + '">' +
+    '<div class="actions"><button class="btn primary big" id="cfgSave">保存して読み込む</button><button class="btn big" data-demo="1">見本で触る</button></div></div>'];
+  h.push('<div class="card"><h2>いまの状態</h2>' +
+    '<div class="kv"><span>パックの作成</span><b>' + (p ? esc(p.generatedAt.replace('T', ' ').slice(0, 16)) : 'まだ') + '</b></div>' +
+    '<div class="kv"><span>送信待ち</span><b>' + S.queue.length + '件</b></div>' +
+    '<div class="kv"><span>開き方</span><b>' + (navigator.standalone || matchMedia('(display-mode: standalone)').matches ? 'ホーム画面のアイコンから' : 'ブラウザから') + '</b></div>' +
+    '<div class="kv"><span>版</span><b>' + esc(APP_VERSION) + ' ／ ' + esc(p ? p.version : '—') + '</b></div>' +
+    '<div class="actions"><button class="btn" id="reload">今すぐ作り直して読む</button>' + (S.queue.length ? '<button class="btn" id="resend">送信待ちを送る</button>' : '') + '</div></div>');
+  h.push('<div class="card"><h2>アプリの入口</h2>' + S.links.map(function (l, i) { return '<a class="lnk" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.name) + '</a>'; }).join('') +
+    '<details style="margin-top:6px"><summary class="muted small">入口を足す</summary><label class="f">名前</label><input class="t" id="lnName"><label class="f">URL</label><input class="t" id="lnUrl" autocapitalize="off"><div class="actions"><button class="btn" id="lnAdd">足す</button>' + (S.links.length ? '<button class="btn" id="lnDel">最後の1つを消す</button>' : '') + '</div></details></div>');
+  return h.join('');
+}
+
+/* ---------- 押したときのつなぎ ---------- */
+function bind(root) {
+  root.querySelectorAll('[data-op]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); press(b.dataset.op, b.dataset.id); }; });
+  root.querySelectorAll('[data-open]').forEach(function (b) { b.onclick = function () { openTaskInFlow(b.dataset.open); }; });
+  root.querySelectorAll('[data-flow]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); var v = b.dataset.flow; go('flow', v ? v.split('|') : []); }; });
+  root.querySelectorAll('[data-filter]').forEach(function (b) { b.onclick = function () { S.ui.filter = b.dataset.filter; save(LS.ui, S.ui); render(); }; });
+  root.querySelectorAll('[data-seg]').forEach(function (b) { b.onclick = function () { S.ui.taskSeg = b.dataset.seg; save(LS.ui, S.ui); render(); }; });
+  root.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { go(b.dataset.go); }; });
+  root.querySelectorAll('[data-demo]').forEach(function (b) { b.onclick = function () { S.cfg = { url: 'demo', token: '' }; save(LS.cfg, S.cfg); S.pack = null; refresh(true).then(function () { go('today'); toast('見本のデータです（台帳には何も書きません）'); }); }; });
+  var ss = document.getElementById('sortSel'); if (ss) { ss.value = S.ui.sort || 'rank'; ss.onchange = function () { S.ui.sort = ss.value; save(LS.ui, S.ui); render(); }; }
+  var cs = document.getElementById('cfgSave');
+  if (cs) cs.onclick = function () {
+    var u = document.getElementById('cfgUrl').value.trim(), k = document.getElementById('cfgTok').value.trim();
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(u)) { toast('URL の形が違います（最後が /exec）'); return; }
+    if (k.length < 20) { toast('合言葉が短すぎます'); return; }
+    if (S.cfg.url === 'demo') { S.pack = null; S.over = {}; S.queue = []; save(LS.pack, null); save(LS.over, {}); save(LS.queue, []); }
+    S.cfg = { url: u, token: k }; save(LS.cfg, S.cfg); refresh(true).then(function () { if (S.pack) go('today'); });
+  };
+  var rl = document.getElementById('reload'); if (rl) rl.onclick = function () { refresh(true); };
+  var rs = document.getElementById('resend'); if (rs) rs.onclick = function () { flush(); };
+  var la = document.getElementById('lnAdd'); if (la) la.onclick = function () { var n = document.getElementById('lnName').value.trim(), u = document.getElementById('lnUrl').value.trim(); if (!n || !/^https?:\/\//.test(u)) { toast('名前と URL を入れてください'); return; } S.links.push({ name: n, url: u }); save(LS.links, S.links); render(); };
+  var ld = document.getElementById('lnDel'); if (ld) ld.onclick = function () { S.links.pop(); save(LS.links, S.links); render(); };
+}
+function openTaskInFlow(id) {
+  var t = findTask(id); if (!t) return;
+  var w = workById(t.workId);
+  var no = w ? (w.projectNo || '--') : '--';
+  if (!w) { go('flow', [no, '', id]); return; }
+  go('flow', [no, w.id, id]);
+}
+
+document.getElementById('tabs').onclick = function (e) { var b = e.target.closest('button'); if (b) go(b.dataset.tab, b.dataset.tab === 'flow' && S.ui.tab === 'flow' ? [] : null); };
+document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+window.addEventListener('online', function () { flush(); refresh(); });
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+/* ---------- 見本のデータ（台帳には何も書かない） ---------- */
+function demoApi(body) {
+  if (body.action === 'send') return { ok: true, accepted: body.ops.map(function (o) { return o.opId; }), file: 'routine_見本.json' };
+  if (body.action === 'doc') return { ok: true, doc: { id: body.fileId, name: '00_見本の手順書.md', folderUrl: '', text: '# 見本の手順書\n\n1. GAS を開く\n2. コードを貼る\n   - 前のコードは全部消す\n3. ［デプロイ］→［デプロイを管理］\n\n| 確かめること | 目安 |\n|---|---|\n| 開く速さ | 1秒 |\n\n- [ ] 受け入れチェック1\n- [x] 受け入れチェック2' } };
+  var d = jstToday();
+  var tk = function (id, title, workId, doDate, time, extra) { return Object.assign({ id: id, title: title, note: '', category: '開発・基盤', workId: workId, isWork: false, priority: '', deadline: addDays(d, 3), doDate: doDate, time: time, status: 'active', done: false, updated: d, folder: '', procId: '', later: false }, extra || {}); };
+  var pack = {
+    version: 'hub-見本', generatedAt: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 19) + '+09:00', today: d,
+    daily: { title: md2(d) + ' デイリーノート', head: '- 日課：授業日（見本）', isYesterday: false, fileName: '見本',
+      band: [{ key: 'note', time: '6:06', label: '朝の1枚', done: true }, { key: 'morning', time: '朝', label: '朝礼メモ', done: true }, { key: 'sort1', time: '9:06', label: '仕分け', done: false }, { key: 'sort2', time: '16:53', label: '仕分け', done: false }, { key: 'draft', time: '17:14', label: '夕方の下書き', done: false }, { key: 'night', time: '夜', label: '話して締める', done: false }],
+      sections: [{ level: 2, key: 'kimo', title: '今日のキモ', body: '1. 見本のキモ：締切が今日のものを先に\n2. 放課後は面談（見本）' },
+        { level: 2, key: 'claude', title: 'Claude から', body: '' }, { level: 3, key: 'other', title: '判断待ち（古い順）', body: '- 32 ルーティンアプリ：見本の判断待ち' },
+        { level: 1, key: 'part', title: '朝（業務が始まる前）', body: '' }, { level: 2, key: 'ch1', title: '1. 職員朝礼（連絡）', body: '- 見本の連絡' },
+        { level: 2, key: 'ch3', title: '3. 授業の進み', body: '- 見本の授業' }, { level: 1, key: 'part', title: '夜（話して締める）', body: '' },
+        { level: 2, key: 'ch7', title: '7. 今日の仕事の気づき', body: '' }] },
+    tasks: [tk('d1', '見本：ハブGAS を本番に貼り替える', 'w1', d, '19:30', { procId: 'demoDoc', note: '手順：見本/00_見本の手順書.md # demoDoc' }), tk('d2', '見本：画面を GitHub に上げる', 'w1', d, '19:40'),
+      tk('d3', '見本：受け入れチェック', 'w1', addDays(d, 1), '07:00'), tk('d4', '見本：期末の採点', 'w2', d, '13:00', { category: '授業・教材' }),
+      tk('d5', '見本：前から残っている用事', 'w2', addDays(d, -2), '', { deadline: addDays(d, -1) }), tk('d6', '見本：済にした段取り', 'w1', d, '', { done: true, status: 'done' })],
+    works: [{ id: 'w1', title: '見本：ルーティンアプリを作る', projectNo: '32', stage: '4', status: 'active', priority: '', deadline: addDays(d, 10), folder: '', standing: false, total: 5, doneCount: 2, open: 3, nextDeadline: addDays(d, 3) },
+      { id: 'w2', title: '見本：期末考査の処理', projectNo: '12', stage: '3', status: 'active', priority: 'P1', deadline: addDays(d, 5), folder: '', standing: false, total: 4, doneCount: 1, open: 3, nextDeadline: addDays(d, -1) }],
+    projects: [{ no: '12', name: '見本の授業プロジェクト', importance: '高', board: { next: '採点', done: '問題を作った', blocked: '本人待ち', updated: d, updatedAt: d }, workIds: ['w2'], myTurn: 1, rank: 1, nextDeadline: addDays(d, -1), stage: '3', topWork: 'w2', updatedDays: 0, oneLine: '見本' },
+      { no: '32', name: 'ルーティンアプリ（見本）', importance: '中', board: { next: '最初の版', done: '段0 合格', blocked: 'なし', updated: d, updatedAt: d }, workIds: ['w1'], myTurn: 0, rank: 2, nextDeadline: addDays(d, 3), stage: '4', topWork: 'w1', updatedDays: 0, oneLine: 'PWA' },
+      { no: '45', name: '見本の止まっているもの', importance: '低', board: { next: '設計書の採否', updated: '2026-11-05 時点', updatedAt: addDays(d, -33) }, workIds: [], myTurn: 0, rank: 3, nextDeadline: '', stage: '', topWork: '', updatedDays: 33, oneLine: '' }],
+    stageNames: {}, docs: {}, warnings: []
+  };
+  return { ok: true, pack: pack };
+}
+
+render();
+if (S.cfg.url) refresh();
 </script>
 </body>
 </html>
