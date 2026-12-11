@@ -123,6 +123,11 @@ input.t{width:100%;font-size:16px;padding:9px 10px;border:1px solid var(--line);
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .lnk{display:block;padding:10px 0;border-top:1px solid var(--line);color:var(--accent);text-decoration:none}
 .lnk:first-child{border-top:0}
+.where{border:1px solid var(--line);background:var(--bg);color:var(--accent);border-radius:999px;padding:1px 9px;font-size:12px;font-family:inherit;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.here{background:var(--accent-bg);border-radius:10px;padding-left:6px;padding-right:6px;box-shadow:inset 3px 0 0 var(--accent)}
+.proj.here{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.herebar{background:var(--accent-bg);color:var(--accent);border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:13px}
+.proj.donew{opacity:.7}
 </style>
 </head>
 <body>
@@ -137,7 +142,7 @@ input.t{width:100%;font-size:16px;padding:9px 10px;border:1px solid var(--line);
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-var APP_VERSION = 'app-1.0.2';
+var APP_VERSION = 'app-1.0.3';
 var LS = { cfg: 'kyou.cfg', pack: 'kyou.pack', queue: 'kyou.queue', over: 'kyou.over', links: 'kyou.links', ui: 'kyou.ui' };
 var STAGES = ['考える', '案を出す', '採否', 'やる', '確かめる'];
 
@@ -151,8 +156,10 @@ var S = {
   over: load(LS.over, {}),
   links: load(LS.links, [{ name: 'タスク管理 Web アプリ（PC 版・GAS）', url: 'https://script.google.com/macros/s/AKfycbxO_oJ94QehC8tnRtNsEnPJ3e8HLWvHfmUbjWukti95Xg2prjftg6b6_-AxFKwhiMOo/exec' }]),
   ui: load(LS.ui, { tab: 'today', flow: [], taskSeg: 'today', filter: 'all', sort: 'rank' }),
-  status: '', busy: false, docs: {}
+  status: '', busy: false, docs: {}, hl: null
 };
+if (!S.ui.wfilter) S.ui.wfilter = 'live';
+if (!S.ui.wsort) S.ui.wsort = 'rank';
 S.queue.forEach(function (q) { delete q.sending; });
 
 /* ---------- 文字の安全・日付 ---------- */
@@ -329,7 +336,10 @@ function toast(msg, act, fn) {
   if (act) document.getElementById('toastAct').onclick = function () { el.classList.remove('on'); fn(); };
   clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.classList.remove('on'); }, act ? 5000 : 2500);
 }
-function go(tab, flow) { S.ui.tab = tab; if (flow) S.ui.flow = flow; save(LS.ui, S.ui); render(); window.scrollTo(0, 0); }
+function go(tab, flow, hl) {
+  S.ui.tab = tab; if (flow) S.ui.flow = flow; S.hl = hl || null; save(LS.ui, S.ui); render(); window.scrollTo(0, 0);
+  if (S.hl) setTimeout(function () { var el = document.querySelector('.here'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+}
 
 function render() {
   paintHeader();
@@ -368,14 +378,35 @@ function taskRow(t, opt) {
   if (opt.showDo && t.doDate && !st.later) meta.push('実行 ' + md2(t.doDate) + (t.doDate < d ? '' : ''));
   if (t.deadline) meta.push('<span class="' + (t.deadline < d && !st.done ? 'late' : '') + '">〆' + md2(t.deadline) + '</span>');
   if (st.later) meta.push('<span class="tag later">組み直し待ち</span>');
-  if (opt.work && !t.solo) { var w = workById(t.workId); if (w) meta.push(esc(w.title.slice(0, 24))); }
   if (t.category === 'プライベート') meta.push('<span class="tag">私</span>');
   if (opt.next) meta.push('<span class="next">次はここ</span>');
+  if (opt.here) meta.push('<span class="next">いま見ているタスク</span>');
+  if (opt.work) meta.push(flowLink(t));
   var right = st.done ? '<button class="btn" data-op="undone" data-id="' + esc(t.id) + '">戻す</button>'
     : (st.later ? '' : '<button class="later-btn" data-op="later" data-id="' + esc(t.id) + '">明日以降へ</button>');
-  return '<div class="task' + (st.done ? ' done' : '') + '">' +
+  return '<div class="task' + (st.done ? ' done' : '') + (opt.here ? ' here' : '') + '">' +
     '<button class="chk' + (st.done ? ' on' : '') + '" aria-label="済" data-op="' + (st.done ? 'undone' : 'done') + '" data-id="' + esc(t.id) + '">' + (st.done ? '✓' : '') + '</button>' +
     '<div class="body" data-open="' + esc(t.id) + '"><div class="ttl">' + esc(t.title) + '</div><div class="meta">' + meta.map(function (m) { return '<span>' + m + '</span>'; }).join('') + '</div></div>' + right + '</div>';
+}
+/* そのタスクが「流れ」のどこにあるか（プロジェクト › 仕事）。押すと流れのタブのその場所へ */
+function placeOf(t) {
+  var w = workById(t.workId) || (t.solo ? workById(t.id) : null);
+  var no = w ? (w.projectNo || '--') : '--';
+  var p = projByNo(no);
+  return { w: w, no: no, p: p, solo: !!(w && w.id === t.id) };
+}
+function flowLink(t) {
+  var pl = placeOf(t);
+  var pName = pl.no === '--' ? 'まだ結べていない' : pl.no + ' ' + (pl.p ? pl.p.name : '');
+  var label = pl.w && !pl.solo ? pName + ' › ' + pl.w.title : pName;
+  return '<button class="where" data-locate="' + esc(t.id) + '">▤ 流れで見る：' + esc(label.length > 34 ? label.slice(0, 33) + '…' : label) + '</button>';
+}
+function locateInFlow(id) {
+  var t = findTask(id); if (!t) return;
+  var pl = placeOf(t);
+  if (!pl.w || !pl.p) { toast(pl.w ? 'このプロジェクトは一覧にありません（閉じたプロジェクトかも）' : 'この段取りは、まだ仕事に結べていません'); go('flow', pl.p ? [pl.no] : []); return; }
+  if (pl.solo) go('flow', [pl.no], pl.w.id);
+  else go('flow', [pl.no, pl.w.id], id);
 }
 function workById(id) { if (!S.pack) return null; for (var i = 0; i < S.pack.works.length; i++) if (S.pack.works[i].id === id) return S.pack.works[i]; return null; }
 function projByNo(no) { if (!S.pack) return null; for (var i = 0; i < S.pack.projects.length; i++) if (S.pack.projects[i].no === no) return S.pack.projects[i]; return null; }
@@ -478,15 +509,47 @@ function flowWorks(P) {
   h.push('<div class="card"><h2>' + esc(P.no + ' ' + P.name) + '</h2>' + (P.oneLine ? '<p class="muted small" style="margin:0 0 6px">' + esc(P.oneLine) + '</p>' : '') +
     (b ? ['ここまで:done', '次の一手:next', '止まっていること:blocked'].map(function (x) { var k = x.split(':'); return b[k[1]] ? '<div class="kv"><span class="muted">' + k[0] + '</span><b>' + esc(b[k[1]]) + '</b></div>' : ''; }).join('') +
       '<p class="muted small" style="margin:6px 0 0">' + esc(b.updated || '') + '</p>' : '<p class="muted small">進み具合ボードに節がありません。</p>') + '</div>');
-  if (!P.workIds.length) h.push('<div class="empty">終わっていない仕事はありません。</div>');
-  P.workIds.forEach(function (id) {
-    var w = workById(id); if (!w) return;
+  var all = P.workIds.map(workById).filter(Boolean);
+  if (!all.length) { h.push('<div class="empty">終わっていない仕事はありません。</div>'); return h.join(''); }
+  var filt = S.ui.wfilter || 'live';
+  var hasFilt = function (w, k) { var c = workClass(w); return k === 'all' || c === k || (k === 'live' && (c === 'turn' || c === 'move')); };
+  var ws = all.filter(function (w) { return hasFilt(w, filt) || w.id === S.hl; });
+  var sort = S.ui.wsort || 'rank';
+  var dd = function (w) { var x = workMovedDays(w); return x == null ? 9999 : x; };
+  if (sort === 'recent') ws.sort(function (a, b) { return dd(a) - dd(b); });
+  if (sort === 'stale') ws.sort(function (a, b) { return dd(b) - dd(a); });
+  var chips = [['live', '進行中'], ['turn', 'あなたの番'], ['move', '動いている'], ['quiet', 'しばらく動きなし'], ['done', '済んだもの'], ['all', 'すべて']];
+  h.push('<div class="chips">' + chips.map(function (c) { return '<button class="' + (filt === c[0] ? 'on' : '') + '" data-wfilter="' + c[0] + '">' + c[1] + ' ' + all.filter(function (w) { return hasFilt(w, c[0]); }).length + '</button>'; }).join('') + '</div>',
+    '<p class="muted small" style="margin:0 0 6px">進行中＝あなたの番＋動いている（最後の動きが14日以内）。済んだもの＝段取りが全部済んだ仕事。</p>',
+    '<div style="margin:0 0 10px" class="muted small">並べ替え <select id="wsortSel"><option value="rank">重要度順</option><option value="recent">最後に動いた順</option><option value="stale">動きなしが長い順</option></select></div>');
+  if (S.hl && all.some(function (w) { return w.id === S.hl; })) h.push('<div class="herebar">▶ 色の付いた仕事が、今日のタスクです（段取りを持たない1件だけの仕事）。</div>');
+  ws.forEach(function (w) {
     var pct = w.total ? Math.round(w.doneCount / w.total * 100) : 0;
-    h.push('<button class="proj ' + (w.stage === '3' ? 'turn' : 'move') + '" data-flow="' + esc(P.no + '|' + w.id) + '"><div class="nm">' + esc(w.title) + '</div>' +
+    var c = workClass(w), md = workMovedDays(w);
+    var upd = md == null ? '動きの記録なし' : md === 0 ? '今日 動いた' : '<span class="' + (md > 14 ? 'red' : '') + '">' + md + '日前に動いた</span>';
+    var target = P.no + '|' + w.id;
+    h.push('<button class="proj ' + c + (c === 'done' ? ' donew' : '') + (w.id === S.hl ? ' here' : '') + '" data-flow="' + esc(target) + '"><div class="nm">' + (c === 'done' ? '✓ ' : '') + esc(w.title) +
+      (w.priority ? ' <span class="tag' + (w.priority === 'P1' ? ' hi' : '') + '">優先 ' + esc({ P1: '高', P2: '中', P3: '低' }[w.priority] || w.priority) + '</span>' : '') + '</div>' +
       '<div class="row">' + stageSteps(w.stage, w.standing) + '</div>' +
-      '<div class="row"><span class="bar"><i style="width:' + pct + '%"></i></span><span class="muted small">済 ' + w.doneCount + '／' + w.total + (w.nextDeadline || w.deadline ? '・〆' + md2(w.nextDeadline || w.deadline) : '') + '</span></div></button>');
+      '<div class="row"><span class="bar"><i style="width:' + pct + '%"></i></span><span class="muted small">済 ' + w.doneCount + '／' + w.total + '・' + upd + (w.nextDeadline || w.deadline ? '・〆' + md2(w.nextDeadline || w.deadline) : '') + '</span></div></button>');
   });
+  if (!ws.length) h.push('<div class="empty">当てはまる仕事はありません（上の「すべて」で全部出ます）。</div>');
   return h.join('');
+}
+/* 仕事の「最後に動いた日」＝その仕事の行と、中の段取り（最近7日の済を含む）の更新日のうち、いちばん新しいもの */
+function workMovedDays(w) {
+  var last = '';
+  S.pack.tasks.forEach(function (t) { if ((t.id === w.id || t.workId === w.id) && t.updated && t.updated > last) last = t.updated; });
+  if (!last) return null;
+  return Math.max(0, Math.round((Date.parse(today() + 'T00:00:00Z') - Date.parse(last + 'T00:00:00Z')) / 86400000));
+}
+function workClass(w) {
+  var t = findTask(w.id);
+  var allDone = w.status === 'done' || (t && taskState(t).done) || (w.total > 0 && w.open === 0 && !w.standing);
+  if (allDone) return 'done';
+  if (w.stage === '3') return 'turn';
+  var d = workMovedDays(w);
+  return d != null && d <= 14 ? 'move' : 'quiet';
 }
 function flowSteps(P, W) {
   var steps = openTasks().filter(function (t) { return t.workId === W.id; });
@@ -496,8 +559,13 @@ function flowSteps(P, W) {
   var h = ['<div class="card"><h2>' + esc(W.title) + '</h2>' + stageSteps(W.stage, W.standing) + '<div class="row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
     '<span class="muted small">済 ' + W.doneCount + '／' + W.total + (W.deadline ? '・〆' + md2(W.deadline) : '') + '</span></div>' +
     (W.folder ? '<p class="small" style="margin:6px 0 0"><a href="' + esc(W.folder) + '" target="_blank" rel="noopener" style="color:var(--accent)">資料のフォルダを開く</a></p>' : '') + '</div>'];
-  h.push('<div class="card"><h2>段取り</h2>' + (open.length ? open.map(function (t, i) { return taskRow(t, { showDo: true, next: i === 0 && !taskState(t).later }); }).join('') : '<div class="empty">終わっていない段取りはありません。</div>') + '</div>');
-  if (done.length) h.push('<details class="sec"><summary>最近済にした（' + done.length + '）</summary><div class="md">' + done.map(function (t) { return taskRow(t); }).join('') + '</div></details>');
+  var hlOpen = -1;
+  open.forEach(function (t, i) { if (t.id === S.hl) hlOpen = i; });
+  var hlDone = done.some(function (t) { return t.id === S.hl; });
+  if (hlOpen >= 0) h.push('<div class="herebar">▶ 今日のタスクは、この仕事の残りの段取り ' + open.length + ' 件のうち ' + (hlOpen + 1) + ' 番目です（色の付いた行）。</div>');
+  else if (hlDone) h.push('<div class="herebar">▶ 今日のタスクは済んでいます（下の「最近済にした」の色の付いた行）。</div>');
+  h.push('<div class="card"><h2>段取り</h2>' + (open.length ? open.map(function (t, i) { return taskRow(t, { showDo: true, next: i === 0 && !taskState(t).later, here: t.id === S.hl }); }).join('') : '<div class="empty">終わっていない段取りはありません。</div>') + '</div>');
+  if (done.length) h.push('<details class="sec"' + (hlDone ? ' open' : '') + '><summary>最近済にした（' + done.length + '）</summary><div class="md">' + done.map(function (t) { return taskRow(t, { here: t.id === S.hl }); }).join('') + '</div></details>');
   return h.join('');
 }
 function flowHow(T) {
@@ -576,6 +644,9 @@ function bind(root) {
   root.querySelectorAll('[data-open]').forEach(function (b) { b.onclick = function () { openTaskInFlow(b.dataset.open); }; });
   root.querySelectorAll('[data-flow]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); var v = b.dataset.flow; go('flow', v ? v.split('|') : []); }; });
   root.querySelectorAll('[data-jump]').forEach(function (b) { b.onclick = function () { jump(b.dataset.jump); }; });
+  root.querySelectorAll('[data-locate]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); locateInFlow(b.dataset.locate); }; });
+  root.querySelectorAll('[data-wfilter]').forEach(function (b) { b.onclick = function () { S.ui.wfilter = b.dataset.wfilter; save(LS.ui, S.ui); S.hl = null; render(); }; });
+  var ws = document.getElementById('wsortSel'); if (ws) { ws.value = S.ui.wsort || 'rank'; ws.onchange = function () { S.ui.wsort = ws.value; save(LS.ui, S.ui); render(); }; }
   root.querySelectorAll('[data-filter]').forEach(function (b) { b.onclick = function () { S.ui.filter = b.dataset.filter; save(LS.ui, S.ui); render(); }; });
   root.querySelectorAll('[data-seg]').forEach(function (b) { b.onclick = function () { S.ui.taskSeg = b.dataset.seg; save(LS.ui, S.ui); render(); }; });
   root.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { go(b.dataset.go); }; });
@@ -624,11 +695,16 @@ function demoApi(body) {
         { level: 2, key: 'ch7', title: '7. 今日の仕事の気づき', body: '' }] },
     tasks: [tk('d1', '見本：ハブGAS を本番に貼り替える', 'w1', d, '19:30', { procId: 'demoDoc', note: '手順：見本/00_見本の手順書.md # demoDoc' }), tk('d2', '見本：画面を GitHub に上げる', 'w1', d, '19:40'),
       tk('d3', '見本：受け入れチェック', 'w1', addDays(d, 1), '07:00'), tk('d4', '見本：期末の採点', 'w2', d, '13:00', { category: '授業・教材' }),
-      tk('d5', '見本：前から残っている用事', 'w2', addDays(d, -2), '', { deadline: addDays(d, -1) }), tk('d6', '見本：済にした段取り', 'w1', d, '', { done: true, status: 'done' })],
+      tk('d5', '見本：前から残っている用事', 'w2', addDays(d, -2), '', { deadline: addDays(d, -1) }), tk('d6', '見本：済にした段取り', 'w1', d, '', { done: true, status: 'done' }),
+      tk('w3', '見本：1件だけの仕事（段取りなし）', 'w3', d, '20:00', { solo: true }), tk('d7', '見本：済んだ仕事の最後の段取り', 'w4', addDays(d, -3), '', { done: true, status: 'done', updated: addDays(d, -3) }),
+      tk('w5', '見本：しばらく動いていない仕事', '', '', '', { isWork: true, updated: addDays(d, -30) })],
     works: [{ id: 'w1', title: '見本：ルーティンアプリを作る', projectNo: '32', stage: '4', status: 'active', priority: '', deadline: addDays(d, 10), folder: '', standing: false, total: 5, doneCount: 2, open: 3, nextDeadline: addDays(d, 3) },
-      { id: 'w2', title: '見本：期末考査の処理', projectNo: '12', stage: '3', status: 'active', priority: 'P1', deadline: addDays(d, 5), folder: '', standing: false, total: 4, doneCount: 1, open: 3, nextDeadline: addDays(d, -1) }],
+      { id: 'w2', title: '見本：期末考査の処理', projectNo: '12', stage: '3', status: 'active', priority: 'P1', deadline: addDays(d, 5), folder: '', standing: false, total: 4, doneCount: 1, open: 3, nextDeadline: addDays(d, -1) },
+      { id: 'w3', title: '見本：1件だけの仕事（段取りなし）', projectNo: '32', stage: '', status: 'active', priority: '', deadline: addDays(d, 3), folder: '', standing: false, total: 1, doneCount: 0, open: 1, nextDeadline: addDays(d, 3) },
+      { id: 'w4', title: '見本：段取りが全部済んだ仕事', projectNo: '32', stage: '5', status: 'active', priority: '', deadline: '', folder: '', standing: false, total: 2, doneCount: 2, open: 0, nextDeadline: '' },
+      { id: 'w5', title: '見本：しばらく動いていない仕事', projectNo: '32', stage: '1', status: 'active', priority: 'P3', deadline: '', folder: '', standing: false, total: 3, doneCount: 0, open: 3, nextDeadline: '' }],
     projects: [{ no: '12', name: '見本の授業プロジェクト', importance: '高', board: { next: '採点', done: '問題を作った', blocked: '本人待ち', updated: d, updatedAt: d }, workIds: ['w2'], myTurn: 1, rank: 1, nextDeadline: addDays(d, -1), stage: '3', topWork: 'w2', updatedDays: 0, oneLine: '見本' },
-      { no: '32', name: 'ルーティンアプリ（見本）', importance: '中', board: { next: '最初の版', done: '段0 合格', blocked: 'なし', updated: d, updatedAt: d }, workIds: ['w1'], myTurn: 0, rank: 2, nextDeadline: addDays(d, 3), stage: '4', topWork: 'w1', updatedDays: 0, oneLine: 'PWA' },
+      { no: '32', name: 'ルーティンアプリ（見本）', importance: '中', board: { next: '最初の版', done: '段0 合格', blocked: 'なし', updated: d, updatedAt: d }, workIds: ['w1', 'w3', 'w4', 'w5'], myTurn: 0, rank: 2, nextDeadline: addDays(d, 3), stage: '4', topWork: 'w1', updatedDays: 0, oneLine: 'PWA' },
       { no: '45', name: '見本の止まっているもの', importance: '低', board: { next: '設計書の採否', updated: '2026-11-05 時点', updatedAt: addDays(d, -33) }, workIds: [], myTurn: 0, rank: 3, nextDeadline: '', stage: '', topWork: '', updatedDays: 33, oneLine: '' }],
     stageNames: {}, docs: {}, warnings: []
   };
